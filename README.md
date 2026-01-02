@@ -1,36 +1,166 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js + Hono + NextAuth + Drizzle + Neon + TanStack Query Starter
+
+A modern, type-safe full-stack starter using **Hono** for the API layer - built as an educational walkthrough.
+
+## Learning Through Git History
+
+**This repository is designed to teach.** Each commit explains:
+
+- **WHY** - The reasoning behind decisions
+- **WHAT** - What the code does
+- **WALKTHROUGH** - Deeper explanations and comparisons
+
+```bash
+git log --oneline --reverse  # See all steps
+git show <commit-hash>        # View step details
+git diff HEAD~1              # Compare with previous
+```
+
+## Tech Stack
+
+| Technology | Purpose |
+|------------|---------|
+| [Next.js 15](https://nextjs.org/) | React framework with App Router |
+| [Hono](https://hono.dev/) | **Lightweight, edge-ready API framework** |
+| [NextAuth v5](https://authjs.dev/) | Authentication |
+| [Drizzle ORM](https://orm.drizzle.team/) | Type-safe database access |
+| [Neon](https://neon.tech/) | Serverless Postgres |
+| [TanStack Query](https://tanstack.com/query) | Data fetching and caching |
+
+## Hono vs tRPC - Deep Dive
+
+### Architecture Comparison
+
+| Aspect | Hono | tRPC |
+|--------|------|------|
+| Style | REST (HTTP methods) | RPC (procedures) |
+| Type safety | Manual or hono/client | Automatic inference |
+| Bundle size | ~14kb | ~50kb |
+| Edge support | Native | Via adapters |
+| Public API | Natural fit | Requires adapter |
+
+### Server-Side Code
+
+```typescript
+// tRPC - Procedure-based
+const userRouter = router({
+  getMe: protectedProcedure
+    .query(async ({ ctx }) => {
+      // ctx has typed session
+      return ctx.db.query.users.findFirst(...)
+    })
+})
+
+// Hono - Route-based
+app.get("/user/me", async (c) => {
+  const session = c.get("session")
+  // Manual auth check
+  if (!session) return c.json({ error: "Unauthorized" }, 401)
+  return c.json(await db.query.users.findFirst(...))
+})
+```
+
+### Client-Side Code
+
+```typescript
+// tRPC - Generated hooks
+const { data, isLoading } = api.user.getMe.useQuery()
+
+// Hono - Standard TanStack Query
+const { data, isLoading } = useQuery({
+  queryKey: ["user", "me"],
+  queryFn: () => fetch("/api/user/me").then(r => r.json()),
+})
+```
+
+### Provider Setup
+
+```typescript
+// tRPC - 3 providers
+<SessionProvider>
+  <QueryClientProvider>
+    <api.Provider>
+      {children}
+    </api.Provider>
+  </QueryClientProvider>
+</SessionProvider>
+
+// Hono - 2 providers (simpler!)
+<SessionProvider>
+  <QueryClientProvider>
+    {children}
+  </QueryClientProvider>
+</SessionProvider>
+```
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+
+- [Neon](https://neon.tech/) database
+- OAuth credentials (Google, GitHub)
+
+### Installation
 
 ```bash
+git clone https://github.com/GeorgeQLe/walkthrough-starting-point-nextjs-hono-nextauth-drizzle-neon-tanstack.git
+cd walkthrough-starting-point-nextjs-hono-nextauth-drizzle-neon-tanstack
+npm install
+cp .env.example .env.local
+# Edit .env.local with your credentials
+npm run db:push
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project Structure
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+src/
+├── app/
+│   ├── api/
+│   │   ├── [[...route]]/      # Hono catch-all
+│   │   └── auth/[...nextauth]/ # NextAuth
+│   ├── login/
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/
+│   ├── header.tsx
+│   └── providers.tsx
+└── lib/
+    ├── api/client.ts          # Typed fetch wrapper
+    └── db/
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Walkthrough Steps
 
-## Learn More
+| Step | What You'll Learn |
+|------|-------------------|
+| 1 | Environment variables (same as tRPC!) |
+| 2 | Next.js scaffold (same as tRPC!) |
+| 3 | Dependencies (Hono instead of @trpc/*) |
+| 4 | Database schema (same as tRPC!) |
+| 5 | NextAuth config (same as tRPC!) |
+| 6 | **Hono API routes** (THE key difference) |
+| 7 | Providers (simpler than tRPC) |
+| 8 | Login page (same as tRPC!) |
+| 9 | Home page (different client patterns) |
+| 10 | Documentation |
 
-To learn more about Next.js, take a look at the following resources:
+## When to Choose Hono
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Choose Hono when:**
+- Building a public API (REST is expected)
+- Deploying to edge/serverless (smaller bundle)
+- Team knows REST patterns
+- You want explicit control
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Choose tRPC when:**
+- Frontend/backend tightly coupled
+- Team values automatic type inference
+- No public API needed
+- Rapid prototyping
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
